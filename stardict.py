@@ -149,8 +149,18 @@ class StarDict (object):
     def match (self, word, limit = 10, strip = False):
         c = self.__conn.cursor()
         if not strip:
-            sql = (f'select id, word from stardict where word like ? and word == sw and frq < 10000'
-                   f' order by LENGTH(word), word collate nocase limit ?;')
+            # sort by bnc and put all item to bottom if bnc==0
+            sql = f'''SELECT id, word FROM stardict
+            WHERE word LIKE ? and word == sw
+            ORDER BY
+              CASE
+                WHEN bnc > 0 then bnc
+                ELSE 999999999
+              END,
+              word
+            COLLATE nocase
+            LIMIT ?
+            ;'''
             c.execute(sql, (word + '%', limit))
         else:
             sql = 'select id, word from stardict where sw like ? '
